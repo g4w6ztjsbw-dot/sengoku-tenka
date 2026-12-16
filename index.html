@@ -1,1 +1,197 @@
-# sengoku-tenka
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#211a13">
+<title>戦国乱世・天下統一録</title>
+<style>
+:root{color-scheme:dark;--bg:#17130f;--panel:#261f18;--panel2:#34291e;--line:#655039;--gold:#e0b96f;--txt:#f7efe2;--muted:#c2b39b;--red:#a94e42;--green:#476d4b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}button,select{font:inherit;color:inherit}button{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px;min-height:42px;touch-action:manipulation}button:disabled{opacity:.4}button.primary{background:#70532c;border-color:var(--gold)}button.danger{background:#612e28}.wrap{max-width:900px;margin:auto;padding:12px 12px calc(30px + env(safe-area-inset-bottom))}.hero{text-align:center;padding:22px 12px;background:linear-gradient(135deg,#302014,#76502b);border:1px solid #9c7746;border-radius:14px;margin-bottom:12px}.hero h1{font-size:29px;margin:4px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.stat,.item,.card{background:var(--panel2);border-radius:9px;padding:9px;min-width:0}.stat small{display:block;color:var(--muted);font-size:11px}.stat b{font-size:16px}.small{font-size:12px;color:var(--muted)}h2{font-size:17px;margin:0 0 10px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}.nav button{font-size:12px;padding:9px 3px}.card{border:1px solid var(--line);margin:7px 0}.log{font-size:12px;padding:6px 0;border-bottom:1px solid var(--line)}.log:last-child{border:0}.muted{color:var(--muted)}.badge{font-size:10px;background:#5b4830;padding:3px 6px;border-radius:5px}.portrait{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#70502d;border:2px solid var(--gold);font-size:20px;margin-right:8px}.face{display:flex;align-items:center}.battle{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.tile{padding:5px 1px;min-height:54px;font-size:10px;background:#474332}.tile.ally{background:#294b34}.tile.enemy{background:#63332c}.tile.selected{outline:2px solid var(--gold)}.tile small{display:block;font-size:9px}.bar{height:7px;background:#514536;border-radius:8px;overflow:hidden}.bar span{display:block;height:100%;background:var(--gold)}.notice{font-size:11px;color:var(--muted);line-height:1.6}.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.actions button{text-align:left}.actions small{display:block;color:var(--muted)}select{background:#30271e;border:1px solid var(--line);border-radius:7px;padding:8px;max-width:100%}
+@media(min-width:620px){.stats{grid-template-columns:repeat(6,1fr)}.nav{grid-template-columns:repeat(6,1fr)}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="hero"><div class="small">SENGOKU STRATEGY & LIFE SIMULATION</div><h1>戦国乱世</h1><div>天下統一録</div><p class="small">城を治め、家臣を率い、天下を目指せ。</p></header>
+<section id="setup" class="panel"><h2>新しい歴史を始める</h2><p class="small">開始年</p><div class="grid3" id="years"><button class="primary" data-year="1540">1540年</button><button data-year="1560">1560年</button><button data-year="1570">1570年</button></div><p class="small">大名家</p><div class="grid2" id="clans"></div><div class="grid2" style="margin-top:10px"><button class="primary" id="start">ゲーム開始</button><button id="load">セーブをロード</button></div><p class="notice">セーブはこの端末のブラウザ内に保存されます。ブラウザのデータ消去で失われる場合があります。</p></section>
+<section id="game" hidden>
+<div class="panel"><div class="row"><div><b id="lord"></b><div class="small" id="date"></div></div><span class="badge" id="status"></span></div><div class="stats" id="stats"></div></div>
+<nav class="nav" id="nav"></nav><section class="panel"><h2 id="heading"></h2><div id="content"></div></section>
+<section class="panel"><h2>戦国日誌</h2><div id="logs"></div></section>
+<div class="grid2"><button class="primary" id="next">次の季節へ ▶</button><button id="save">セーブ</button></div><p class="notice">1ターン＝1季節。行動を終えてから季節を進めてください。</p>
+</section></main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), SAVE='sengoku-tenka-v2';
+const clans={
+'織田':{lord:'織田信長',home:'尾張',troops:5200,gold:1500,rice:1800,off:['柴田勝家','丹羽長秀','森可成','滝川一益','明智光秀','羽柴秀吉']},
+'武田':{lord:'武田信玄',home:'甲斐',troops:9000,gold:1300,rice:2200,off:['山県昌景','馬場信春','高坂昌信','内藤昌豊','真田昌幸']},
+'上杉':{lord:'上杉謙信',home:'越後',troops:8200,gold:1250,rice:2000,off:['柿崎景家','直江景綱','甘粕景持','宇佐美定満','直江兼続']},
+'毛利':{lord:'毛利元就',home:'安芸',troops:7600,gold:1500,rice:2100,off:['吉川元春','小早川隆景','福原貞俊','熊谷信直']},
+'北条':{lord:'北条氏康',home:'相模',troops:8500,gold:1700,rice:2300,off:['北条綱成','北条氏照','松田憲秀','大道寺政繁']},
+'島津':{lord:'島津義久',home:'薩摩',troops:7000,gold:1200,rice:1900,off:['島津義弘','島津歳久','島津家久','新納忠元']},
+'徳川':{lord:'徳川家康',home:'三河',troops:6200,gold:1300,rice:1800,off:['本多忠勝','酒井忠次','榊原康政','井伊直政']},
+'伊達':{lord:'伊達輝宗',home:'陸奥',troops:4800,gold:1100,rice:1400,off:['片倉景綱','伊達成実','鬼庭良直','遠藤基信']}
+};
+const data=[
+['陸奥','伊達',3000],['出羽','最上',2500],['常陸','佐竹',3000],['下野','宇都宮',2200],['上野','上杉',3000],['越後','上杉',4200],['越中','椎名',2000],['能登','畠山',2000],['加賀','一向一揆',2800],['越前','朝倉',3200],['信濃','武田',3500],['甲斐','武田',4500],['相模','北条',4500],['駿河','今川',4000],['遠江','今川',3000],['三河','徳川',3200],['尾張','織田',3500],['美濃','斎藤',4200],['近江','六角',3000],['山城','幕府',1000],['摂津','三好',4200],['河内','三好',2800],['紀伊','雑賀',2400],['大和','筒井',2000],['播磨','赤松',2500],['備前','宇喜多',2600],['安芸','毛利',4000],['出雲','尼子',2800],['土佐','長宗我部',2500],['伊予','河野',2100],['筑前','大友',3500],['肥前','龍造寺',3000],['肥後','相良',2200],['薩摩','島津',3600],['日向','伊東',2000],['陸奥南部','南部',2600]
+];
+const castles={'陸奥':'三戸城','出羽':'山形城','常陸':'太田城','下野':'宇都宮城','上野':'箕輪城','越後':'春日山城','越中':'富山城','能登':'七尾城','加賀':'金沢御堂','越前':'一乗谷城','信濃':'深志城','甲斐':'躑躅ヶ崎館','相模':'小田原城','駿河':'駿府城','遠江':'掛川城','三河':'岡崎城','尾張':'清洲城','美濃':'稲葉山城','近江':'観音寺城','山城':'二条城','摂津':'大坂城','河内':'高屋城','紀伊':'雑賀城','大和':'郡山城','播磨':'姫路城','備前':'岡山城','安芸':'吉田郡山城','出雲':'月山富田城','土佐':'岡豊城','伊予':'湯築城','筑前':'立花山城','肥前':'村中城','肥後':'隈本城','薩摩':'内城','日向':'佐土原城','陸奥南部':'九戸城'};
+const bios={
+'織田信長':['尾張の戦国大名。天下布武を掲げ、革新的な政策と軍事で勢力を拡大。','濃姫、子に信忠・信雄・信孝ら','秀吉・家康と同盟。旧来勢力とは対立。'],
+'武田信玄':['甲斐の大名。領国経営と軍略に優れ、信濃・駿河へ勢力を広げた。','三条夫人、子に義信・勝頼ら','上杉謙信とは長年の宿敵。'],
+'上杉謙信':['越後の大名。「義」を重んじ、関東・北陸へ出兵した。','長尾為景の子。養子に景勝','武田信玄と宿敵。'],
+'毛利元就':['安芸の国人から中国地方の覇者へ。謀略と外交に長けた。','妙玖、隆元・元春・隆景','吉川・小早川両家と強い結びつき。'],
+'北条氏康':['相模の大名。民政と領国経営に優れた後北条氏の当主。','瑞渓院、氏政・氏照・氏邦ら','武田・今川と三国同盟を結んだ。'],
+'島津義久':['薩摩の大名。島津四兄弟を率いて九州に勢力を拡大。','島津家の当主。弟に義弘・歳久・家久','弟たちとの結束が強い。'],
+'徳川家康':['三河の大名。織田と結び、のちに江戸幕府を開いた。','築山殿、子に信康・秀忠ら','織田信長と同盟。'],
+'伊達輝宗':['出羽・陸奥に勢力を持つ伊達家当主。','義姫、子に政宗','最上家と姻戚関係。']
+};
+const events=[
+[1542,'鉄砲伝来','種子島に鉄砲が伝わる。',s=>{s.fame+=2;s.gold+=100}],
+[1549,'キリスト教伝来','宣教師によりキリスト教が伝来。',s=>s.fame+=1],
+[1560,'桶狭間の戦い','織田信長が今川義元を破る。',s=>{if(s.clan==='織田'){s.fame+=8;s.troops+=500}}],
+[1561,'第四次川中島の戦い','武田・上杉両軍が川中島で激突。',s=>{if(['武田','上杉'].includes(s.clan))s.fame+=5}],
+[1567,'稲葉山城攻略','織田信長が美濃を攻略。',s=>{if(s.clan==='織田'){let r=s.regions.find(x=>x.name==='美濃');if(r)r.owner='織田';}}],
+[1570,'姉川の戦い','織田・徳川連合軍と浅井・朝倉連合軍が戦う。',s=>s.fame+=2],
+[1575,'長篠の戦い','織田・徳川連合軍が武田軍と激突。',s=>{if(['織田','徳川'].includes(s.clan))s.fame+=7;if(s.clan==='武田')s.troops=Math.floor(s.troops*.9)}],
+[1582,'本能寺の変','明智光秀の謀反により織田信長が倒れる。',s=>s.fame+=3],
+[1582,'山崎の戦い','羽柴秀吉が明智光秀を破る。',s=>s.fame+=2],
+[1600,'関ヶ原の戦い','天下の趨勢を決める東西両軍の決戦。',s=>s.fame+=8],
+[1615,'大坂夏の陣','豊臣家が滅亡し、徳川の天下が確立。',s=>s.fame+=8]
+];
+const pages=[['map','全国'],['castles','城・城主'],['inner','内政'],['war','合戦'],['people','武将'],['life','個人'],['family','家族'],['diplomacy','外交'],['events','歴史イベント'],['history','記録'],['save','保存']];
+let chosen='織田',startYear=1560,state=null,page='map',target=null,selected=null;
+const fmt=n=>Math.floor(n).toLocaleString('ja-JP'), own=()=>state.regions.filter(r=>r.owner===state.clan);
+function log(t){state.logs.unshift(`${state.year}年${['春','夏','秋','冬'][state.season]} ${t}`);state.logs=state.logs.slice(0,80)}
+function init(){
+ const c=clans[chosen];
+ state={version:2,clan:chosen,lord:c.lord,player:c.lord,year:startYear,season:0,turn:1,troops:c.troops,gold:c.gold,rice:c.rice,fame:20,off:c.off.map((n,i)=>({name:n,lead:76+i%4*4,war:72+i%5*5,int:65+i%4*6,pol:60+i%5*5,loyal:85,role:'家臣'})),regions:data.map(([name,owner,troops])=>({name,owner,troops,castle:castles[name]||name+'城',lord:owner===chosen?c.lord:'',defense:30,relations:[]})),logs:[],mode:'大名',rank:'大名',stats:{統率:60,武勇:60,知略:60,政治:60,魅力:60},married:false,heir:false,relations:[],aiPacts:[],eventsDone:[],battle:null,wins:0,development:0};
+ const home=state.regions.find(r=>r.name===c.home);if(home)home.lord=c.lord;
+ log(`${state.lord}が${chosen}家を率いて立ち上がった。`);checkEvents();page='map';target=null;showGame();render();
+}
+function checkEvents(){events.forEach((e,i)=>{if(e[0]===state.year&&!state.eventsDone.includes(i)){state.eventsDone.push(i);e[3](state);log(`歴史イベント「${e[1]}」発生。${e[2]}`)}})}
+function showGame(){$('setup').hidden=true;$('game').hidden=false}
+function header(){
+ $('lord').textContent=`${state.clan}家・${state.lord}`;$('date').textContent=`${state.year}年 ${['春','夏','秋','冬'][state.season]}・第${state.turn}期`;$('status').textContent=state.mode;
+ $('stats').innerHTML=[['領国',own().length+'城'],['兵力',fmt(state.troops)],['金銭',fmt(state.gold)],['兵糧',fmt(state.rice)],['名声',state.fame],['家臣',state.off.length+'人']].map(x=>`<div class="stat"><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
+}
+function action(label,id,desc=''){return `<button data-act="${id}"><b>${label}</b>${desc?`<small>${desc}</small>`:''}</button>`}
+function render(){
+ if(!state)return;header();$('nav').innerHTML=pages.map(([id,n])=>`<button data-page="${id}" class="${page===id?'primary':''}">${n}</button>`).join('');
+ let h='',v='';
+ if(page==='map'){
+ h='全国勢力図';v='<p class="small">地域を選ぶと城・支配勢力・兵力を確認できます。</p><div class="grid2">'+state.regions.map((r,i)=>`<button data-region="${i}" class="${r.owner===state.clan?'primary':''}"><b>${r.name}</b><small>${r.owner}家／${r.castle}</small></button>`).join('')+'</div><div class="item" id="regionInfo">地域を選択してください。</div>';
+ }else if(page==='castles'){
+ h='城と城主の管理';v='<p class="small">自領の城では家臣を城主に任命できます。城主は同じ家臣を複数の城に置けます。</p>'+state.regions.map((r,i)=>`<div class="card"><div class="row"><b>${r.castle}</b><span class="badge">${r.owner}家</span></div><div class="small">${r.name}／城主：${r.lord||'未設定'}／兵力 ${fmt(r.troops)}／防御 ${r.defense}</div>${r.owner===state.clan?`<div class="grid2"><select id="lord-${i}"><option value="">城主を選択</option><option value="${state.lord}" ${r.lord===state.lord?'selected':''}>${state.lord}</option>${state.off.map(o=>`<option value="${o.name}" ${r.lord===o.name?'selected':''}>${o.name}</option>`).join('')}</select><button data-appoint="${i}">城主を任命</button></div>`:''}</div>`).join('');
+ }else if(page==='inner'){
+ h='内政・領国経営';v='<div class="actions">'+action('農業開発','farm','金200・兵糧+500')+action('商業発展','trade','金200・金銭+400')+action('城下町整備','develop','金400・名声+5')+action('城の改修','repair','金300・自領城の防御+10')+action('兵糧購入','rice','金100・兵糧+400')+action('検地','survey','金100・金銭+250')+'</div>';
+ }else if(page==='war'){
+ h='合戦・部隊指揮';
+ if(!state.battle){v=`<div class="item">自軍兵力 ${fmt(state.troops)}／兵糧 ${fmt(state.rice)}</div><p class="small">侵攻する敵城を選択してください。</p><div class="grid2">${state.regions.map((r,i)=>r.owner!==state.clan?`<button data-target="${i}" class="${target===i?'primary':''}">${r.castle}<small>${r.owner}・${fmt(r.troops)}人</small></button>`:'').join('')}</div><div style="margin-top:9px" class="actions">${action('出陣する','launch','兵糧400を消費')+action('募兵','recruit','金300・兵力+1,000')+action('軍事訓練','train','兵力・名声を強化')}</div>`}
+ else{let b=state.battle;v=`<div class="item"><b>${b.castle}攻略戦</b><div class="small">味方 ${fmt(b.ours)}／敵 ${fmt(b.theirs)}／ターン ${b.turn}</div><div class="small">味方部隊を選択し、隣接マスを選んで移動。敵マスを選ぶと攻撃します。</div></div><div class="battle">${b.cells.map((c,i)=>`<button class="tile ${c.side==='A'?'ally':c.side==='E'?'enemy':''} ${selected===i?'selected':''}" data-tile="${i}">${c.side==='A'?'味方':c.side==='E'?'敵':'・'}<small>${c.terrain}</small><small>${c.side?c.hp+'人':''}</small></button>`).join('')}</div><div class="grid2" style="margin-top:8px"><button data-act="endbattle">ターン終了</button><button class="danger" data-act="retreat">撤退</button></div>`}
+ }else if(page==='people'){
+ h='武将名鑑・家臣団';v=state.off.map((o,i)=>{let d=bios[o.name]||['戦国の乱世を生きた武将。','家族情報は未詳。','相性情報は未詳。'];return `<div class="card"><div class="face"><span class="portrait">${o.name.slice(0,1)}</span><div><b>${o.name}</b><div class="small">${o.role}／忠誠 ${o.loyal}</div></div></div><p class="small">列伝：${d[0]}<br>家族：${d[1]}<br>相性：${d[2]}</p><div class="small">統率 ${o.lead}・武勇 ${o.war}・知略 ${o.int}・政治 ${o.pol}</div><div class="grid3"><button data-off="${i}" data-do="reward">恩賞</button><button data-off="${i}" data-do="appoint">城主</button><button data-off="${i}" data-do="dismiss">解雇</button></div></div>`}).join('')+action('浪人を登用','hire','金300');
+ }else if(page==='life'){
+ h='武将個人プレイ';v=`<div class="item"><b>${state.player}</b>／${state.rank}<div class="grid3">${Object.entries(state.stats).map(([k,n])=>`<div class="small">${k}<br><b>${n}</b></div>`).join('')}</div></div><div class="actions">${action('軍学修行','study')+action('剣術修行','sword')+action('武将訪問','visit')+action('商売','business')+action('主君に謁見','audience')+action('浪人になる','ronin')+action('独立・挙兵','independ')+action('大名に戻る','lordmode')}</div>`;
+ }else if(page==='family'){
+ h='家族・跡継ぎ';v=`<div class="item">当主：${state.lord}<br>婚姻：${state.married?'成立':'未婚'}<br>後継者：${state.heir?'設定済み':'未設定'}</div><div class="actions">${action('政略結婚','marry')+action('後継者を決める','heir')+action('家督相続','succession')+action('家臣との宴','feast')}</div>`;
+ }else if(page==='diplomacy'){
+ h='外交・AI大名';let powers=[...new Set(state.regions.map(r=>r.owner).filter(x=>x!==state.clan))];v='<p class="small">交渉には金150が必要です。AI勢力は季節ごとに独自判断で侵攻・同盟・婚姻・謀反を行います。</p>'+powers.map(n=>`<div class="card row"><b>${n}家</b><button data-dip="${n}">同盟交渉</button></div>`).join('')+`<p class="small">外交関係：${state.relations.join('、')||'なし'}</p>`;
+ }else if(page==='events'){
+ h='歴史イベント・有名な合戦';v=events.map((e,i)=>`<div class="card"><div class="row"><b>${e[0]}年 ${e[1]}</b><span class="badge">${state.eventsDone.includes(i)?'発生済み':e[0]>=state.year?'予定':'過去'}</span></div><div class="small">${e[2]}</div></div>`).join('');
+ }else if(page==='history'){
+ h='天下統一・戦国日誌';v=`<div class="item">支配地域 ${own().length}/${state.regions.length}<div class="bar"><span style="width:${own().length/state.regions.length*100}%"></span></div>合戦勝利 ${state.wins}回／内政 ${state.development}回</div>`+state.logs.map(x=>`<div class="log">${x}</div>`).join('');
+ }else{
+ h='セーブ・ロード';v=action('現在の状態を保存','save')+action('保存データを読み込む','load')+`<p class="notice">この端末の同じブラウザで保存・読込できます。</p>`;
+ }
+ $('heading').textContent=h;$('content').innerHTML=v;$('logs').innerHTML=state.logs.slice(0,8).map(x=>`<div class="log">・${x}</div>`).join('');
+}
+function spend(n){if(state.gold<n){log('金銭が不足している。');return false}state.gold-=n;return true}
+function startBattle(){
+ if(target===null){log('侵攻先の城を選択してください。');return}if(state.rice<400){log('兵糧が不足している。');return}
+ let r=state.regions[target];state.rice-=400;
+ let cells=Array.from({length:36},(_,i)=>({side:'',hp:0,terrain:(i%11===0?'森':i%7===0?'丘':'平地')}));
+ cells[30]={side:'A',hp:Math.max(400,Math.floor(state.troops*.35)),terrain:'平地'};cells[31]={side:'A',hp:Math.max(400,Math.floor(state.troops*.3)),terrain:'平地'};
+ cells[4]={side:'E',hp:Math.max(500,Math.floor(r.troops*.45)),terrain:'平地'};cells[5]={side:'E',hp:Math.max(500,Math.floor(r.troops*.4)),terrain:'平地'};
+ state.battle={region:target,castle:r.castle,enemy:r.owner,ours:state.troops,theirs:r.troops,turn:1,cells};target=null;selected=null;log(`${r.castle}へ出陣。野戦開始。`);
+}
+function endBattle(){
+ let b=state.battle;if(!b)return;
+ b.turn++;let ally=b.cells.filter(c=>c.side==='A').length,enemy=b.cells.filter(c=>c.side==='E').length;
+ let lossE=Math.max(100,Math.floor((ally*90+state.stats.統率*2)*(0.8+Math.random()*.5)));
+ let lossA=Math.max(80,Math.floor((enemy*65+Math.random()*100)*(1-state.stats.統率/350)));
+ b.theirs=Math.max(0,b.theirs-lossE);b.ours=Math.max(0,b.ours-lossA);
+ if(b.theirs===0){let r=state.regions[b.region];r.owner=state.clan;r.lord=state.lord;r.troops=Math.max(500,Math.floor(b.ours*.25));r.defense=Math.max(20,r.defense-5);state.troops=Math.max(500,b.ours);state.wins++;state.fame+=10;log(`${b.castle}を制圧。合戦に勝利した！`);state.battle=null;selected=null}
+ else if(b.ours<=0){state.troops=Math.floor(state.troops*.55);log(`${b.castle}攻略に失敗。軍は撤退した。`);state.battle=null;selected=null}
+ else log(`戦況更新。味方損害 ${fmt(lossA)}、敵損害 ${fmt(lossE)}。`);
+}
+function act(a){
+ switch(a){
+ case'farm':if(spend(200)){state.rice+=500;state.development++;log('農業開発で兵糧が増えた。')}break;
+ case'trade':if(spend(200)){state.gold+=400;state.development++;log('商業発展で金銭を得た。')}break;
+ case'develop':if(spend(400)){state.fame+=5;state.development++;log('城下町を整備した。')}break;
+ case'repair':if(spend(300)){let r=own()[0];if(r){r.defense=Math.min(100,r.defense+10);log(`${r.castle}を改修した。`)}else log('自領の城がない。')}break;
+ case'rice':if(spend(100)){state.rice+=400;log('兵糧を購入した。')}break;
+ case'survey':if(spend(100)){state.gold+=250;state.development++;log('検地を実施した。')}break;
+ case'recruit':if(spend(300)){state.troops+=1000;log('兵士を1,000人募った。')}break;
+ case'train':state.fame+=2;state.stats.統率=Math.min(100,state.stats.統率+2);log('軍事訓練を行った。');break;
+ case'launch':startBattle();break;
+ case'endbattle':endBattle();break;
+ case'retreat':if(state.battle){state.troops=Math.max(500,Math.floor(state.battle.ours*.7));log('軍に撤退を命じた。');state.battle=null;selected=null}break;
+ case'hire':if(spend(300)){state.off.push({name:'浪人武将'+(state.off.length+1),lead:60,war:60,int:60,pol:55,loyal:75,role:'家臣'});log('浪人武将が仕官した。')}break;
+ case'study':state.stats.知略=Math.min(100,state.stats.知略+4);log('軍学修行で知略が上がった。');break;
+ case'sword':state.stats.武勇=Math.min(100,state.stats.武勇+4);log('剣術修行で武勇が上がった。');break;
+ case'visit':state.stats.魅力=Math.min(100,state.stats.魅力+2);state.fame+=2;log('武将を訪問し人脈を広げた。');break;
+ case'business':state.gold+=250;log('商売で金銭を得た。');break;
+ case'audience':state.rank='重臣';state.fame+=2;log('主君から重臣に取り立てられた。');break;
+ case'ronin':state.mode='浪人';state.rank='浪人';log('主家を離れ浪人となった。');break;
+ case'independ':if(state.mode==='大名')log('すでに大名として独立している。');else{state.mode='大名';state.rank='大名';state.clan=state.player+'家';let r=state.regions.find(x=>x.owner===state.clan);if(!r){r=state.regions.find(x=>x.owner==='幕府')||state.regions[0];r.owner=state.clan;r.lord=state.player;r.troops=1000}log('独立し、新たな大名家を興した！')}break;
+ case'lordmode':state.mode='大名';state.rank='大名';log('大名としての統治に戻った。');break;
+ case'marry':if(state.married)log('すでに婚姻している。');else{state.married=true;state.fame+=3;log('政略結婚が成立した。')}break;
+ case'heir':if(!state.married)log('先に政略結婚を行ってください。');else{state.heir=true;log('後継者を定めた。')}break;
+ case'succession':if(!state.heir)log('後継者が決まっていない。');else{state.lord+='の後継者';state.heir=false;log('家督を相続した。')}break;
+ case'feast':state.off.forEach(o=>o.loyal=Math.min(100,o.loyal+5));state.fame++;log('家臣と宴を催し忠誠が上がった。');break;
+ case'save':save();return;
+ case'load':load();return;
+ }
+ render();
+}
+function aiTurn(){
+ const powers=[...new Set(state.regions.map(r=>r.owner).filter(x=>x!==state.clan))];
+ for(const p of powers){let lands=state.regions.filter(r=>r.owner===p),ours=state.regions.filter(r=>r.owner===state.clan);if(!lands.length)continue;
+ let roll=Math.random();
+ if(roll<.20&&ours.length){let to=ours[Math.floor(Math.random()*ours.length)],from=lands[Math.floor(Math.random()*lands.length)];if(from.troops>to.troops*.8+to.defense*15){to.owner=p;to.lord=p+'家臣';to.troops=Math.floor(from.troops*.4);log(`AI ${p}家が${to.name}へ侵攻し、占領した。`)}}
+ else if(roll<.30){let other=powers.find(x=>x!==p);if(other){let key=[p,other].sort().join('|');if(!state.aiPacts.includes(key)){state.aiPacts.push(key);log(`${p}家と${other}家が同盟した。`)}}}
+ else if(roll<.36)log(`${p}家が政略婚姻を成立させた。`);
+ else if(roll<.40&&lands.length>1){let r=lands[Math.floor(Math.random()*lands.length)];r.owner=p+'独立勢力';r.lord='謀反を起こした城主';log(`${p}家で謀反。${r.castle}が離反した。`)}
+ }
+}
+function nextSeason(){
+ if(state.battle){log('合戦中は季節を進められません。先に合戦を終えてください。');render();return}
+ state.season++;if(state.season===4){state.season=0;state.year++}state.turn++;checkEvents();aiTurn();
+ let count=own().length,income=count*150;state.gold+=income;state.rice+=count*100;
+ if(state.rice>=200)state.rice-=200;else{state.troops=Math.floor(state.troops*.85);log('兵糧不足により兵力が減少した。')}
+ state.troops=Math.max(0,state.troops-Math.floor(state.troops*.01));
+ state.off.forEach(o=>{if(o.loyal<25&&Math.random()<.15){o.loyal=0;log(`${o.name}が出奔した。`)}});
+ state.off=state.off.filter(o=>o.loyal>0);log(`季節が進み、領国収入 ${fmt(income)} を得た。`);
+ if(own().length===state.regions.length)log('天下統一達成！');render();
+}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(state));log('セーブしました。');render()}catch(e){alert('保存できませんでした。ストレージ容量を確認してください。')}}
+function load(){try{let raw=localStorage.getItem(SAVE);if(!raw){alert('セーブデータがありません。');return}let s=JSON.parse(raw);if(!s||s.version!==2||!Array.isArray(s.regions)||!Array.isArray(s.off))throw Error('invalid');state=s;page='map';target=null;selected=null;showGame();log('セーブデータをロードしました。');render()}catch(e){alert('セーブデータを読み込めません。データが壊れている可能性があります。')}}
+$('clans').innerHTML=Object.entries(clans).map(([n,c],i)=>`<button data-clan="${n}" class="${i===0?'primary':''}">${n}家<br><small>${c.lord}</small></button>`).join('');
+$('years').addEventListener('click',e=>{let b=e.target.closest('[data-year]');if(!b)return;startYear=+b.dataset.year;document.querySelectorAll('[data-year]').forEach(x=>x.classList.toggle('primary',x===b))});
+$('clans').addEventListener('click',e=>{let b=e.target.closest('[data-clan]');if(!b)return;chosen=b.dataset.clan;document.querySelectorAll('[data-clan]').forEach(x=>x.classList.toggle('primary',x===b))});
+$('start').addEventListener('click',init);$('load').addEventListener('click',load);$('save').addEventListener('click',save);$('next').addEventListener('click',nextSeason);
+$('nav').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(!b)return;page=b.dataset.page;target=null;render()});
+$('content').addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;
+ if(b.dataset.act){act(b.dataset.act);return}
+ if(b.dataset.target!==undefined){target=+b.dataset.target;render();return}
+ if(b.dataset.region!==undefined){let r=state.regions[+b.dataset.region],el=$('regionInfo');if(el)el.textContent=`${r.name}／${r.castle}：${r.owner}家・${fmt(r.troops)}人・城主 ${r.lord||'未設定'}・防御 ${r.defense}`;return}
+ if(b.dataset.appoint!==undefined){let i=+b.dataset.appoint,sel=$('lord-'+i);if(!sel||!sel.value){alert('城主を選択してください。');return}let r=state.regions[i];r.lord=sel.value;log(`${r.castle}の城主を${sel.value}に任命した。`);render();return}
+ if(b.dataset.off!==undefined){let i=+b.dataset.off,o=state.off[i];if(!o)return;if(b.dataset.do==='reward'){if(!spend(100))return;o.loyal=Math.min(100,o.loyal+15);log(`${o.name}に恩賞を与えた。`)}else if(b.dataset.do==='appoint'){o.role='城主';log(`${o.name}を城主に任命した。`)}else if(b.dataset.do==='dismiss'){state.regions.forEach(r=>{if(r.lord===o.name)r.lord=''});state.off.splice(i,1);log(`${o.name}を家臣から外した。`)}render();return}
+ if(b.dataset.dip){if(!spend(150))return;if(!state.relations.includes(b.dataset.dip))state.relations.push(b.dataset.dip);state.fame+=2;log(`${b.dataset.dip}家と外交交渉。友好関係を結んだ。`);render();return}
+ if(b.dataset.tile!==undefined&&state.battle){let i=+b.dataset.tile,c=state.battle.cells[i];if(selected===null){if(c.side==='A')selected=i;else return}else{let from=state.battle.cells[selected],dist=Math.abs(Math.floor(i/6)-Math.floor(selected/6))+Math.abs(i%6-selected%6);if(dist===1){if(c.side==='E'){let dmg=Math.min(c.hp,Math.floor(250+state.stats.武勇*4));c.hp-=dmg;state.battle.theirs=Math.max(0,state.battle.theirs-dmg);if(c.hp<=0)c.side='';log('味方部隊が敵部隊を攻撃した。')}else if(c.side===''){c.side='A';c.hp=from.hp;from.side='';from.hp=0;log('部隊を隣接マスへ移動した。')}selected=null}else selected=c.side==='A'?i:null}render();return}
+});
+})();
+</script></body></html>
